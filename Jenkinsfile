@@ -14,7 +14,7 @@ pipeline {
         powershell '''
           $pair = "$($env:BOOMI_AUTH_USR):$($env:BOOMI_AUTH_PSW)"
           $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($pair))
-          $headers = @{ Authorization = "Basic $auth" }
+          $headers = @{ Authorization = "Basic $auth" "Content-Type" = "application/json" Accept = "application/json"}
           $body = @{ componentId = $env:COMPONENT_ID; packageVersion = "1.0.$($env:BUILD_NUMBER)" } | ConvertTo-Json
           $response = Invoke-RestMethod -Uri "https://api.boomi.com/api/rest/v1/$($env:ACCOUNT_ID)/PackagedComponent" -Method Post -Headers $headers -Body $body -ContentType "application/json"
           $response | ConvertTo-Json
