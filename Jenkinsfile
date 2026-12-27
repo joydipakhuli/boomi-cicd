@@ -4,6 +4,7 @@ pipeline {
     string(name: 'COMPONENT_ID', description: 'Boomi Process ID')
     choice(name: 'ENVIRONMENT', choices: ['PROD_WINDOWS_API','Test'], description: 'Target Boomi environment')
     string(name: 'PACKAGE_VERSION', defaultValue: '', description: 'Leave blank for auto 1.0.<Jenkins Build Number>')
+    string(name: 'DEPLOYMENT_NOTES', description: 'Package deployment notes')
   }
   environment {
     ACCOUNT_ID = credentials('boomi-training-account')
@@ -46,7 +47,7 @@ $body = @{ componentId = $env:COMPONENT_ID; packageVersion = $version } | Conver
           $pair = "$($env:BOOMI_AUTH_USR):$($env:BOOMI_AUTH_PSW)"
           $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($pair))
           $headers = @{ Authorization = "Basic $auth" ; "Content-Type" = "application/json" ; "Accept" = "application/json"}
-          $body = @{ packageId = $packageId; environmentId = $env:RESOLVED_ENV_ID } | ConvertTo-Json
+          $body = @{ packageId = $packageId; environmentId = $env:RESOLVED_ENV_ID; notes = $env:DEPLOYMENT_NOTES} | ConvertTo-Json
           $response = Invoke-RestMethod -Uri "https://api.boomi.com/api/rest/v1/$($env:ACCOUNT_ID)/DeployedPackage" -Method Post -Headers $headers -Body $body -ContentType "application/json"
           $response | ConvertTo-Json
         '''
@@ -55,7 +56,7 @@ $body = @{ componentId = $env:COMPONENT_ID; packageVersion = $version } | Conver
   }
   post {
     success {
-      echo "SUCCESS: Component ${params.COMPONENT_ID} deployed to environment ${params.ENV_ID}"
+      echo "SUCCESS: Component ${params.COMPONENT_ID} deployed to environment ${params.ENVIRONMENT}"
     }
     failure {
       echo "FAILED: Check Create Package / Deploy stage logs above"
