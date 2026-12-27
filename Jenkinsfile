@@ -3,6 +3,7 @@ pipeline {
   parameters {
     string(name: 'COMPONENT_ID', description: 'Boomi Process ID')
     choice(name: 'ENVIRONMENT', choices: ['PROD_WINDOWS_API','Test'], description: 'Target Boomi environment')
+    booleanParam(name: 'RUN_SONAR', defaultValue: true, description: 'Run Sonar scan before packaging')
     string(name: 'PACKAGE_VERSION', defaultValue: '', description: 'Leave blank for auto 1.0.<Jenkins Build Number>')
     string(name: 'DEPLOYMENT_NOTES', description: 'Package deployment notes')
   }
@@ -20,6 +21,18 @@ pipeline {
           ]
           env.RESOLVED_ENV_ID = envMap[params.ENVIRONMENT]
           echo "Target: ${params.ENVIRONMENT} Environment ID: (${env.RESOLVED_ENV_ID})"
+        }
+      }
+    }
+    stage('Sonar Scan') {
+      when { expression { params.RUN_SONAR } }
+      steps {
+        bat 'echo %WORKSPACE% && dir'
+        script {
+          def scannerHome = tool 'SonarScanner'
+          withSonarQubeEnv('SonarCloud') {
+            bat "\"${scannerHome}\\bin\\sonar-scanner.bat\" -Dsonar.projectKey=joydipakhuli_boomi-cicd -Dsonar.organization=joydipakhuli -Dsonar.sources=."
+          }
         }
       }
     }
