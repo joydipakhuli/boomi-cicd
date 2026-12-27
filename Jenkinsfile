@@ -27,7 +27,7 @@ pipeline {
     stage('Sonar Scan') {
       when { expression { params.RUN_SONAR } }
       steps {
-        bat 'echo %WORKSPACE% && dir'
+        bat 'echo  HERE %WORKSPACE% && dir'
         script {
           def scannerHome = tool 'SonarScanner'
           withSonarQubeEnv('SonarCloud') {
