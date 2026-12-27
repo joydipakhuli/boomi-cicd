@@ -2,6 +2,7 @@ pipeline {
   agent any
   parameters {
     string(name: 'COMPONENT_ID', description: 'Boomi Process ID')
+    choice(name: 'ENVIRONMENT', choices: ['PROD_WINDOWS_API','Test'], description: 'Target Boomi environment')
     string(name: 'ENV_ID', description: 'Boomi Environment ID')
     string(name: 'PACKAGE_VERSION', defaultValue: '', description: 'Leave blank for auto 1.0.<Jenkins Build Number>')
   }
@@ -10,6 +11,18 @@ pipeline {
     BOOMI_AUTH = credentials('boomi-auth')
   }
   stages {
+    stage('Resolve Environment') {
+      steps {
+        script {
+          def envMap = [
+            'PROD_WINDOWS_API': '0e70298a-1c02-4abe-a7ff-37b2d9321b6a',
+            'Test': '373c7968-0c94-4a43-8eaa-4f83d981a4f6'
+          ]
+          env.RESOLVED_ENV_ID = envMap[params.ENVIRONMENT]
+          echo "Target: ${params.ENVIRONMENT} Environment ID: (${env.RESOLVED_ENV_ID})"
+        }
+      }
+    }
     stage('Create Package') {
       steps {
         powershell '''
