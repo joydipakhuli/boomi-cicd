@@ -40,9 +40,6 @@ pipeline {
       Write-Host "Type: $($doc.DocumentElement.GetAttribute('type'))"
       Write-Host "Namespace: $($doc.DocumentElement.NamespaceURI)"
       Get-ChildItem boomi-components
-      Write-Host "--- process.xml START ---"
-      Get-Content "boomi-components\\process.xml" -Raw | Write-Host
-      Write-Host "--- process.xml END ---"
     '''
   }
 }
