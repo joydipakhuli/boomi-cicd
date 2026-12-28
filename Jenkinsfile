@@ -46,6 +46,46 @@ pipeline {
     '''
   }
 }
+ stage('Validate Boomi Component') {
+  steps {
+    powershell '''
+      $ErrorActionPreference = 'Stop'
+      [xml]$doc = Get-Content "boomi-components\\process.xml"
+      [xml]$profile = Get-Content "BoomiSonarRules.xml"
+      $nav = $doc.CreateNavigator()
+      $violations = @()
+
+      foreach ($rule in $profile.profile.rules.rule) {
+        $key = $rule.key
+        $priority = $rule.priority
+        $expression = ($rule.parameters.parameter | Where-Object { $_.key -eq 'expression' }).value
+        $message = ($rule.parameters.parameter | Where-Object { $_.key -eq 'message' }).value
+        Write-Host "Checking $key [$priority]: $expression"
+
+        $result = $nav.Evaluate($expression)
+        $count = 0
+        if ($result -is [bool]) {
+          if ($result) { $count = 1 }
+        } elseif ($result -is [System.Xml.XPath.XPathNodeIterator]) {
+          $count = $result.Count
+        } elseif ($result) {
+          $count = 1
+        }
+
+        if ($count -gt 0) {
+          $violations += "[$priority] $key : $message ($count match(es))"
+        }
+      }
+
+      if ($violations.Count -gt 0) {
+        Write-Host "VALIDATION FAILED: $($violations.Count) rule(s) violated"
+        $violations | ForEach-Object { Write-Host $_ }
+        exit 1
+      }
+      Write-Host "VALIDATION PASSED: No violations"
+    '''
+  }
+}
     stage('Sonar Scan') {
       when { expression { params.RUN_SONAR } }
       steps {
