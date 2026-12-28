@@ -36,7 +36,7 @@ pipeline {
         }
       }
     }
-    stage('Create Package') {
+    stage('Create Boomi Package') {
       steps {
         powershell '''
           $pair = "$($env:BOOMI_AUTH_USR):$($env:BOOMI_AUTH_PSW)"
@@ -52,7 +52,7 @@ $body = @{ componentId = $env:COMPONENT_ID; packageVersion = $version } | Conver
         '''
       }
     }
-    stage('Deploy Package') {
+    stage('Deploy Boomi Package') {
       steps {
         powershell '''
           $packageId = (Get-Content package.txt).Trim()
