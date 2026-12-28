@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<profile>
+  <name>Boomi</name>
+  <language>xml</language>
+  <rules>
+    <rule>
+      <repositoryKey>xml</repositoryKey>
+      <key>Components_Shall_Not_Start_With_New</key>
+      <type>CODE_SMELL</type>
+      <priority>MINOR</priority>
+      <name>Components Shall Not Start With New</name>
+      <templateKey>XPathCheck</templateKey>
+      <description>Component names must not start with "New ", Boomi default.</description>
+      <parameters>
+        <parameter><key>filePattern</key><value>**/*.xml</value></parameter>
+        <parameter><key>expression</key><value>/*[local-name()='Component']/@name[starts-with(., 'New ')]</value></parameter>
+        <parameter><key>message</key><value>Component names shall not begin with "New ". Please rename to match naming standard.</value></parameter>
+      </parameters>
+    </rule>
+    <rule>
+      <repositoryKey>xml</repositoryKey>
+      <key>Description_Must_Not_Be_Empty</key>
+      <type>CODE_SMELL</type>
+      <priority>MINOR</priority>
+      <name>Description Must Not Be Empty</name>
+      <templateKey>XPathCheck</templateKey>
+      <description>Process description must be set</description>
+      <parameters>
+        <parameter><key>filePattern</key><value>**/*.xml</value></parameter>
+        <parameter><key>expression</key><value>/*[local-name()='Component'][@type='process']/*[local-name()='description'][not(normalize-space())]</value></parameter>
+        <parameter><key>message</key><value>Process description is not set</value></parameter>
+      </parameters>
+    </rule>
+    <rule>
+      <repositoryKey>xml</repositoryKey>
+      <key>Disconnected_Shapes</key>
+      <type>CODE_SMELL</type>
+      <priority>MAJOR</priority>
+      <name>Boomi - Components shapes are disconnected</name>
+      <templateKey>XPathCheck</templateKey>
+      <description>One or more shapes are found that are disconnected</description>
+      <parameters>
+        <parameter><key>filePattern</key><value>**/*.xml</value></parameter>
+        <parameter><key>expression</key><value>/*[local-name()='Component']/*[local-name()='object']/process/shapes/shape/dragpoints/dragpoint[@toShape='unset']</value></parameter>
+        <parameter><key>message</key><value>There shall not be disconnected shapes in the Boomi Process design.</value></parameter>
+      </parameters>
+    </rule>
+  </rules>
+</profile>
