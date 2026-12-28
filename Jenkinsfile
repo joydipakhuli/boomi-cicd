@@ -3,6 +3,7 @@ pipeline {
   parameters {
     string(name: 'COMPONENT_ID', description: 'Boomi Process ID')
     choice(name: 'ENVIRONMENT', choices: ['PROD_WINDOWS_API','Test'], description: 'Target Boomi environment')
+    booleanParam(name: 'VALIDATE_ONLY', defaultValue: false, description: 'Stop after validation, no package/deploy')
     booleanParam(name: 'RUN_SONAR', defaultValue: true, description: 'Run Sonar scan before packaging')
     string(name: 'PACKAGE_VERSION', defaultValue: '', description: 'Leave blank for auto 1.0.<Jenkins Build Number>')
     string(name: 'DEPLOYMENT_NOTES', description: 'Package deployment notes')
@@ -24,6 +25,24 @@ pipeline {
         }
       }
     }
+  stage('Fetch Boomi Component') {
+  steps {
+    powershell '''
+      $pair = "$($env:BOOMI_AUTH_USR):$($env:BOOMI_AUTH_PSW)"
+      $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($pair))
+      $headers = @{ Authorization = "Basic $auth"; Accept = "application/xml" }
+      New-Item -ItemType Directory -Force boomi-components | Out-Null
+      $uri = "https://api.boomi.com/api/rest/v1/$($env:ACCOUNT_ID)/Component/$($env:COMPONENT_ID)"
+      Invoke-WebRequest -Uri $uri -Headers $headers -OutFile "boomi-components\\process.xml"
+      [xml]$doc = Get-Content "boomi-components\\process.xml"
+      Write-Host "Root: $($doc.DocumentElement.LocalName)"
+      Write-Host "Name: $($doc.DocumentElement.GetAttribute('name'))"
+      Write-Host "Type: $($doc.DocumentElement.GetAttribute('type'))"
+      Write-Host "Namespace: $($doc.DocumentElement.NamespaceURI)"
+      Get-ChildItem boomi-components
+    '''
+  }
+}
     stage('Sonar Scan') {
       when { expression { params.RUN_SONAR } }
       steps {
@@ -37,6 +56,7 @@ pipeline {
       }
     }
     stage('Create Boomi Package') {
+      when { expression { !params.VALIDATE_ONLY } }
       steps {
         powershell '''
           $pair = "$($env:BOOMI_AUTH_USR):$($env:BOOMI_AUTH_PSW)"
@@ -53,6 +73,7 @@ $body = @{ componentId = $env:COMPONENT_ID; packageVersion = $version } | Conver
       }
     }
     stage('Deploy Boomi Package') {
+      when { expression { !params.VALIDATE_ONLY } }
       steps {
         powershell '''
           $packageId = (Get-Content package.txt).Trim()
