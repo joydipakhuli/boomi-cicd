@@ -15,7 +15,7 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES') {
           input message: "Deploy package ${params.PACKAGE_ID} to UAT?",
                 ok: 'Deploy to UAT'
-                submitter: 'admin','Admin'
+                submitter: 'Admin'
         }
       }
     }
